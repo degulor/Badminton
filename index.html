@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShuttleBoard — Badminton Tactics Whiteboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+<style>
+  :root{
+    --bg-deep:#10151A;
+    --panel:#181F26;
+    --panel-2:#1E2732;
+    --line:#2A3540;
+    --court:#1E6B4F;
+    --court-alley:#175A41;
+    --chalk:#F4F1E8;
+    --amber:#E0A93E;
+    --amber-dim:#8a6c2c;
+    --team-a:#4FA8E0;
+    --team-b:#E0574A;
+    --text:#F4F1E8;
+    --text-muted:#8fa0ab;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg-deep);color:var(--text);font-family:'Inter',sans-serif;}
+  .app{display:flex;flex-direction:column;min-height:100vh;}
+
+  /* HEADER */
+  header{
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    padding:14px 20px;background:linear-gradient(180deg,#151C22,#111820);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;flex-direction:column;margin-right:auto;}
+  .brand .name{font-family:'Oswald',sans-serif;font-weight:700;font-size:22px;letter-spacing:0.5px;color:var(--chalk);}
+  .brand .name span{color:var(--amber);}
+  .brand .tag{font-size:11px;color:var(--text-muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;}
+
+  .seg{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;}
+  .seg button{
+    border:none;background:transparent;color:var(--text-muted);font-family:'Oswald',sans-serif;
+    font-size:12px;letter-spacing:0.8px;text-transform:uppercase;padding:7px 14px;border-radius:999px;cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  .seg button.active{background:var(--amber);color:#1a1200;font-weight:600;}
+  .seg button:hover:not(.active){color:var(--chalk);}
+
+  .btn-export{
+    font-family:'Oswald',sans-serif;letter-spacing:0.8px;text-transform:uppercase;font-size:12px;
+    background:var(--chalk);color:#151C22;border:none;border-radius:999px;padding:9px 18px;cursor:pointer;font-weight:600;
+  }
+  .btn-export:hover{background:#fff;}
+
+  /* MAIN LAYOUT */
+  .main{display:flex;flex:1;gap:14px;padding:14px;align-items:flex-start;flex-wrap:wrap;}
+
+  .rail{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px;display:flex;flex-direction:column;gap:14px;
+    flex:0 0 148px;width:148px;
+  }
+  .rail-section h3{
+    font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--text-muted);margin:0 0 8px 2px;font-weight:600;
+  }
+  .tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .tool-btn{
+    display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:center;
+    background:var(--panel-2);border:1px solid var(--line);border-radius:8px;color:var(--text);
+    padding:8px 4px;cursor:pointer;font-size:10.5px;font-family:'Inter',sans-serif;letter-spacing:0.2px;
+    transition:border-color .15s,background .15s;
+  }
+  .tool-btn svg{width:20px;height:20px;stroke:var(--chalk);fill:none;}
+  .tool-btn.active{border-color:var(--amber);background:#2a2312;}
+  .tool-btn.active svg{stroke:var(--amber);}
+  .tool-btn:hover{border-color:#455160;}
+  .tool-btn.wide{grid-column:span 2;flex-direction:row;gap:8px;}
+
+  .swatches{display:flex;gap:6px;flex-wrap:wrap;}
+  .swatch{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;}
+  .swatch.active{border-color:var(--chalk);}
+
+  .row-btns{display:flex;gap:6px;}
+  .mini-btn{
+    flex:1;background:var(--panel-2);border:1px solid var(--line);color:var(--text-muted);
+    border-radius:6px;padding:6px 4px;font-size:11px;cursor:pointer;font-family:'Inter',sans-serif;
+  }
+  .mini-btn.active{border-color:var(--amber);color:var(--amber);}
+  .mini-btn:hover{color:var(--chalk);}
+
+  .action-btn{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:8px;font-size:11.5px;cursor:pointer;font-family:'Inter',sans-serif;
+  }
+  .action-btn:hover{border-color:#455160;}
+  .action-btn.danger:hover{border-color:#E0574A;color:#E0574A;}
+
+  /* BOARD */
+  .board-wrap{
+    flex:5 1 600px;min-width:320px;background:radial-gradient(ellipse at center, #1c2530 0%, #10151A 70%);
+    border:1px solid var(--line);border-radius:var(--radius);padding:16px;overflow:auto;
+    display:flex;flex-direction:column;align-items:center;
+  }
+  .canvas-shell{width:auto;}
+  .canvas-shell .canvas-container{margin:0 auto;}
+  .canvas-shell canvas{
+    touch-action:none;
+    -webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;
+  }
+  button, .tool-btn, .mini-btn, .swatch, .formation-btn, .seg button{
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+
+  .legend{
+    display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:10px;
+    font-size:11px;color:var(--text-muted);
+  }
+  .legend div{display:flex;align-items:center;gap:5px;}
+  .legend .dot{width:10px;height:10px;border-radius:50%;}
+  .legend .ln{width:18px;height:0;border-top:2px solid var(--chalk);}
+  .legend .ln.dash{border-top:2px dashed var(--chalk);}
+
+  /* SIDE PANEL */
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;flex:0 0 200px;width:200px;display:flex;flex-direction:column;gap:16px;
+  }
+  .panel.hidden{display:none;}
+  .panel h3{
+    font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--text-muted);margin:0 0 8px 2px;font-weight:600;
+  }
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px 2px;}
+  .panel-head h3{margin:0;}
+  .chevron-btn{
+    background:none;border:1px solid var(--line);color:var(--text-muted);border-radius:5px;
+    width:20px;height:20px;line-height:1;cursor:pointer;font-size:11px;padding:0;
+    display:flex;align-items:center;justify-content:center;transition:transform .15s;
+  }
+  .chevron-btn:hover{color:var(--chalk);border-color:var(--amber);}
+  .chevron-btn.collapsed{transform:rotate(-90deg);}
+  .collapsible{overflow:hidden;}
+  .collapsible.collapsed{display:none;}
+  .formation-btn{
+    display:block;width:100%;text-align:left;background:var(--panel-2);border:1px solid var(--line);
+    color:var(--text);border-radius:8px;padding:9px 10px;margin-bottom:6px;font-size:12.5px;cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  .formation-btn:hover{border-color:var(--amber);}
+  .formation-btn .sub{display:block;color:var(--text-muted);font-size:10.5px;margin-top:2px;}
+
+  .save-row{display:flex;gap:6px;}
+  .save-row input{
+    flex:1;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    border-radius:6px;padding:8px;font-size:16px;font-family:'Inter',sans-serif;
+  }
+  .save-row input::placeholder{color:var(--text-muted);}
+  .save-row button{
+    background:var(--amber);border:none;color:#1a1200;border-radius:6px;padding:0 12px;font-weight:600;
+    cursor:pointer;font-family:'Oswald',sans-serif;letter-spacing:0.5px;font-size:12px;
+  }
+  .play-list{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;}
+  .play-item{
+    display:flex;align-items:center;justify-content:space-between;background:var(--panel-2);
+    border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;
+  }
+  .play-item .pname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;margin-right:6px;}
+  .play-item .pactions{display:flex;gap:4px;}
+  .play-item button{
+    background:none;border:1px solid var(--line);color:var(--text-muted);border-radius:5px;
+    padding:3px 7px;font-size:10.5px;cursor:pointer;
+  }
+  .play-item button:hover{color:var(--chalk);border-color:var(--amber);}
+  .empty-note{color:var(--text-muted);font-size:11.5px;line-height:1.4;}
+  .status{font-size:11px;color:var(--amber);min-height:14px;margin-top:-6px;}
+
+  @media (max-width:880px){
+    .main{flex-direction:column;}
+    .rail{flex-direction:row;flex-wrap:wrap;width:100%;}
+    .rail-section{flex:1 1 140px;}
+    .panel{width:100%;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <div class="name">Shuttle<span>Board</span></div>
+      <div class="tag">Court tactics whiteboard</div>
+    </div>
+
+    <div class="seg" id="formatSeg">
+      <button data-val="doubles" class="active">Doubles</button>
+      <button data-val="singles">Singles</button>
+    </div>
+
+    <div class="seg" id="halfSeg">
+      <button data-val="full" class="active">Full Court</button>
+      <button data-val="near">Near Half</button>
+      <button data-val="far">Far Half</button>
+    </div>
+
+    <div class="seg" id="orientSeg">
+      <button data-val="landscape" class="active">Landscape</button>
+      <button data-val="portrait">Portrait</button>
+    </div>
+
+    <button class="btn-export" id="exportBtn">Export PNG</button>
+    <button class="btn-export" id="togglePanelBtn" style="background:var(--panel-2);color:var(--text);border:1px solid var(--line);">Hide Panel</button>
+  </header>
+
+  <div class="main">
+
+    <!-- LEFT TOOL RAIL -->
+    <div class="rail">
+      <div class="rail-section">
+        <h3>Tools</h3>
+        <div class="tool-grid">
+          <div class="tool-btn active" data-tool="select" title="Select / Move">
+            <svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6-6-16z"/></svg>
+            Select
+          </div>
+          <div class="tool-btn" data-tool="pen" title="Movement path (freehand)">
+            <svg viewBox="0 0 24 24"><path d="M4 20l3-1 10-10-2-2L5 17l-1 3z"/><path d="M14 6l2 2"/></svg>
+            Move
+          </div>
+          <div class="tool-btn" data-tool="arrow" title="Shot direction">
+            <svg viewBox="0 0 24 24"><path d="M4 12h13"/><path d="M12 6l7 6-7 6"/></svg>
+            Shot
+          </div>
+          <div class="tool-btn" data-tool="text" title="Add note">
+            <svg viewBox="0 0 24 24"><path d="M5 4h14"/><path d="M12 4v16"/><path d="M9 20h6"/></svg>
+            Note
+          </div>
+          <div class="tool-btn" data-tool="player-a" title="Add Team A player">
+            <svg viewBox="0 0 24 24" style="stroke:var(--team-a)"><circle cx="12" cy="12" r="8"/></svg>
+            Team A
+          </div>
+          <div class="tool-btn" data-tool="player-b" title="Add Team B player">
+            <svg viewBox="0 0 24 24" style="stroke:var(--team-b)"><circle cx="12" cy="12" r="8"/></svg>
+            Team B
+          </div>
+          <div class="tool-btn wide" data-tool="shuttle" title="Add shuttle marker">
+            <svg viewBox="0 0 24 24"><path d="M12 4l4 6-4 10-4-10z"/><circle cx="12" cy="4" r="2"/></svg>
+            Shuttle
+          </div>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <h3>Line Style</h3>
+        <div class="swatches" id="colorSwatches">
+          <div class="swatch active" style="background:#E0A93E" data-color="#E0A93E"></div>
+          <div class="swatch" style="background:#4FA8E0" data-color="#4FA8E0"></div>
+          <div class="swatch" style="background:#E0574A" data-color="#E0574A"></div>
+          <div class="swatch" style="background:#F4F1E8" data-color="#F4F1E8"></div>
+          <div class="swatch" style="background:#7BC67E" data-color="#7BC67E"></div>
+        </div>
+        <div style="height:8px"></div>
+        <div class="row-btns" id="widthBtns">
+          <button class="mini-btn" data-w="2">Thin</button>
+          <button class="mini-btn active" data-w="4">Med</button>
+          <button class="mini-btn" data-w="7">Thick</button>
+        </div>
+        <div style="height:8px"></div>
+        <div class="row-btns" id="dashBtns">
+          <button class="mini-btn active" data-dash="solid">Solid</button>
+          <button class="mini-btn" data-dash="dashed">Dashed</button>
+        </div>
+      </div>
+
+      <div class="rail-section">
+        <h3>Actions</h3>
+        <div class="row-btns" style="margin-bottom:6px;">
+          <button class="action-btn" id="undoBtn">↺ Undo</button>
+          <button class="action-btn" id="redoBtn">↻ Redo</button>
+        </div>
+        <div class="row-btns">
+          <button class="action-btn" id="deleteBtn">Delete</button>
+          <button class="action-btn danger" id="clearBtn">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOARD -->
+    <div class="board-wrap">
+      <div class="canvas-shell">
+        <canvas id="court-canvas" width="940" height="460"></canvas>
+      </div>
+      <div class="legend">
+        <div><span class="dot" style="background:#4FA8E0"></span> Team A</div>
+        <div><span class="dot" style="background:#E0574A"></span> Team B</div>
+        <div><span class="dot" style="background:#F4F1E8"></span> Shuttle</div>
+        <div><span class="ln"></span> Shot path</div>
+        <div><span class="ln dash"></span> Movement</div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="panel">
+      <div>
+        <div class="panel-head">
+          <h3>Quick Formations</h3>
+          <button class="chevron-btn" id="formationsChevron" title="Collapse Quick Formations">▾</button>
+        </div>
+        <div class="collapsible" id="formationsBody">
+          <button class="formation-btn" data-formation="attack">Attack — Front & Back<span class="sub">Team A rotates net + rear, Team B holds side-by-side</span></button>
+          <button class="formation-btn" data-formation="defense">Defense — Side by Side<span class="sub">Team A splits the back court, Team B attacks front/back</span></button>
+          <button class="formation-btn" data-formation="singles">Singles — Base "T"<span class="sub">Both players reset to center base position</span></button>
+          <button class="formation-btn" data-formation="serve">Serve Formation<span class="sub">Server + partner vs. receiving pair</span></button>
+        </div>
+      </div>
+
+      <div>
+        <h3>Saved Plays</h3>
+        <div class="save-row">
+          <input type="text" id="playName" placeholder="Name this play…" maxlength="40">
+          <button id="saveBtn">Save</button>
+        </div>
+        <div class="status" id="statusMsg"></div>
+        <div style="height:8px"></div>
+        <div class="play-list" id="playList">
+          <div class="empty-note">No saved plays yet. Draw a setup, name it, and hit Save to build your playbook.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- CANVAS SETUP ----------
+  var canvas = new fabric.Canvas('court-canvas', {
+    selection: true,
+    preserveObjectStacking: true,
+    backgroundColor: 'transparent',
+    // A diagonal arrow/line's bounding box is a large rectangle from end to end,
+    // not just the thin visible stroke. Without per-pixel hit testing, clicking
+    // anywhere in that rectangle (even far from the line) would select the arrow
+    // instead of a player or shuttle marker sitting underneath it. Per-pixel
+    // testing checks actual drawn pixels so overlapping objects can each be
+    // selected individually.
+    perPixelTargetFind: true,
+    targetFindTolerance: 4
+  });
+
+  // Court geometry is authored once in "logical" landscape terms (long axis = x,
+  // short axis = y, net vertical) and mapped to actual canvas coordinates through
+  // pt()/rectDims() below. This lets the same geometry drive either a landscape
+  // canvas (net vertical, long axis horizontal) or a portrait canvas (net
+  // horizontal, long axis vertical) just by swapping x/y in the mapping.
+  var orientation = 'landscape'; // 'landscape' | 'portrait'
+  var W = 940, H = 460; // logical long-axis / short-axis extents (constant regardless of orientation)
+  var courtLeft = 60, courtRight = 880;      // long axis (13.4m / 44ft)
+  var courtTop = 44, courtBottom = 416;      // short axis (6.1m doubles / 20ft)
+  var netX = (courtLeft + courtRight) / 2;   // 470
+  var shortServiceL = netX - 121, shortServiceR = netX + 121;
+  var longServiceL = courtLeft + 46.5, longServiceR = courtRight - 46.5;
+  var singlesTop = courtTop + 28, singlesBottom = courtBottom - 28;
+  var centerY = (courtTop + courtBottom) / 2;
+
+  // Physical canvas size for the current orientation.
+  function physicalDims(){
+    return orientation === 'landscape' ? {w:W, h:H} : {w:H, h:W};
+  }
+  // Maps a point in logical (landscape) space to actual physical canvas coords.
+  function pt(xL, yL){
+    return orientation === 'landscape' ? {x:xL, y:yL} : {x:yL, y:xL};
+  }
+  // Maps an axis-aligned logical rect (left/top/width/height, landscape terms)
+  // to physical rect props for the current orientation.
+  function rectDims(xL, yL, wL, hL){
+    return orientation === 'landscape'
+      ? {left:xL, top:yL, width:wL, height:hL}
+      : {left:yL, top:xL, width:hL, height:wL};
+  }
+
+  var courtLines = { doublesSideline: [], singlesSideline: [], longService: [], common: [] };
+
+  function line(x1,y1,x2,y2, opts){
+    var p1 = pt(x1,y1), p2 = pt(x2,y2);
+    var l = new fabric.Line([p1.x,p1.y,p2.x,p2.y], Object.assign({
+      stroke: '#F4F1E8', strokeWidth: 2, selectable:false, evented:false,
+      excludeFromExport:true, courtLine:true
+    }, opts || {}));
+    return l;
+  }
+
+  function buildCourt(){
+    courtLines = { doublesSideline: [], singlesSideline: [], longService: [], common: [] };
+    var group = [];
+    // playing surface
+    var surface = new fabric.Rect(Object.assign(
+      {fill: '#1E6B4F', selectable:false, evented:false, excludeFromExport:true, courtLine:true, rx:2, ry:2},
+      rectDims(courtLeft, courtTop, courtRight-courtLeft, courtBottom-courtTop)
+    ));
+    group.push(surface);
+    // alley shading (doubles side strips) for texture
+    var alleyW = singlesTop - courtTop;
+    group.push(new fabric.Rect(Object.assign(
+      {fill:'#175A41', selectable:false, evented:false, excludeFromExport:true, courtLine:true},
+      rectDims(courtLeft, courtTop, courtRight-courtLeft, alleyW)
+    )));
+    group.push(new fabric.Rect(Object.assign(
+      {fill:'#175A41', selectable:false, evented:false, excludeFromExport:true, courtLine:true},
+      rectDims(courtLeft, singlesBottom, courtRight-courtLeft, alleyW)
+    )));
+
+    // doubles sidelines (top & bottom boundary, horizontal)
+    var db1 = line(courtLeft, courtTop, courtRight, courtTop, {strokeWidth:3});
+    var db2 = line(courtLeft, courtBottom, courtRight, courtBottom, {strokeWidth:3});
+    courtLines.doublesSideline.push(db1, db2);
+    group.push(db1, db2);
+
+    // back boundary (vertical, ends of court) - common to both
+    group.push(line(courtLeft, courtTop, courtLeft, courtBottom, {strokeWidth:3}));
+    group.push(line(courtRight, courtTop, courtRight, courtBottom, {strokeWidth:3}));
+
+    // singles sidelines (horizontal, inset)
+    var sl1 = line(courtLeft, singlesTop, courtRight, singlesTop, {strokeWidth:2});
+    var sl2 = line(courtLeft, singlesBottom, courtRight, singlesBottom, {strokeWidth:2});
+    courtLines.singlesSideline.push(sl1, sl2);
+    group.push(sl1, sl2);
+
+    // short service lines (vertical, both sides of net)
+    group.push(line(shortServiceL, courtTop, shortServiceL, courtBottom, {strokeWidth:2}));
+    group.push(line(shortServiceR, courtTop, shortServiceR, courtBottom, {strokeWidth:2}));
+
+    // long service line for doubles (vertical, near back)
+    var ls1 = line(longServiceL, courtTop, longServiceL, courtBottom, {strokeWidth:2, strokeDashArray:[1,0]});
+    var ls2 = line(longServiceR, courtTop, longServiceR, courtBottom, {strokeWidth:2});
+    courtLines.longService.push(ls1, ls2);
+    group.push(ls1, ls2);
+
+    // center line segments (horizontal, from short service line to back boundary)
+    group.push(line(courtLeft, centerY, shortServiceL, centerY, {strokeWidth:2}));
+    group.push(line(shortServiceR, centerY, courtRight, centerY, {strokeWidth:2}));
+
+    // net (thick, amber-tinted white; vertical in landscape, horizontal in portrait)
+    var netP1 = pt(netX, courtTop-8), netP2 = pt(netX, courtBottom+8);
+    group.push(new fabric.Line([netP1.x, netP1.y, netP2.x, netP2.y], {
+      stroke:'#F4F1E8', strokeWidth:5, selectable:false, evented:false, excludeFromExport:true, courtLine:true
+    }));
+    var postA = pt(netX, courtTop-9), postB = pt(netX, courtBottom+14);
+    group.push(new fabric.Circle({left:postA.x, top:postA.y, radius:5, fill:'#0e0e0e', stroke:'#F4F1E8', strokeWidth:1.5, originX:'center', originY:'center', selectable:false, evented:false, excludeFromExport:true, courtLine:true}));
+    group.push(new fabric.Circle({left:postB.x, top:postB.y, radius:5, fill:'#0e0e0e', stroke:'#F4F1E8', strokeWidth:1.5, originX:'center', originY:'center', selectable:false, evented:false, excludeFromExport:true, courtLine:true}));
+
+    group.forEach(function(o){ canvas.add(o); });
+    // Send the court layer behind anything already on the canvas (players, arrows,
+    // notes). Without this, rebuilding the court after undo/redo/load would stack
+    // the opaque court surface on top of existing objects and visually hide them.
+    for (var gi = group.length - 1; gi >= 0; gi--) { canvas.sendToBack(group[gi]); }
+    canvas.renderAll();
+  }
+
+  buildCourt();
+
+  // ---------- RESPONSIVE FIT (fills available space, no scrolling to see full court) ----------
+  function fitCanvas(){
+    var dims = physicalDims();
+    var NATIVE_RATIO = dims.h / dims.w;
+    var wrapEl = document.querySelector('.board-wrap');
+    var headerEl = document.querySelector('header');
+    var legendEl = document.querySelector('.legend');
+    var wrapStyles = getComputedStyle(wrapEl);
+    var padX = parseFloat(wrapStyles.paddingLeft) + parseFloat(wrapStyles.paddingRight);
+    var padY = parseFloat(wrapStyles.paddingTop) + parseFloat(wrapStyles.paddingBottom);
+
+    var availW = wrapEl.clientWidth - padX;
+    var legendH = (legendEl ? legendEl.offsetHeight : 0) + 10;
+    var availH = window.innerHeight - headerEl.offsetHeight - padY - legendH - 36;
+
+    availW = Math.max(availW, 260);
+    availH = Math.max(availH, 160);
+
+    var w = Math.min(availW, 1500);
+    var h = w * NATIVE_RATIO;
+    if (h > availH) { h = availH; w = h / NATIVE_RATIO; }
+
+    canvas.setDimensions({ width: Math.round(w), height: Math.round(h) }, { cssOnly: true });
+    canvas.renderAll();
+  }
+  fitCanvas();
+  // Layout can still settle after the first synchronous pass (fonts, flex sizing),
+  // so re-fit and force a repaint once more on the next frame to guarantee the
+  // full court is visible immediately without needing to click anything first.
+  requestAnimationFrame(fitCanvas);
+
+  var fitResizeTimer = null;
+  function scheduleFit(){
+    clearTimeout(fitResizeTimer);
+    fitResizeTimer = setTimeout(fitCanvas, 80);
+  }
+  window.addEventListener('resize', scheduleFit);
+  window.addEventListener('orientationchange', function(){ setTimeout(fitCanvas, 250); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleFit);
+  }
+
+  function applyEmphasis(mode){
+    var dim = 0.32;
+    courtLines.doublesSideline.forEach(function(o){ o.set({opacity: mode==='doubles' ? 1 : dim, strokeWidth: mode==='doubles' ? 3 : 2}); });
+    courtLines.singlesSideline.forEach(function(o){ o.set({opacity: mode==='singles' ? 1 : dim, strokeWidth: mode==='singles' ? 3 : 2}); });
+    courtLines.longService.forEach(function(o){ o.set({opacity: mode==='doubles' ? 1 : dim}); });
+    canvas.renderAll();
+  }
+
+  var currentFormat = 'doubles';
+  applyEmphasis(currentFormat);
+
+  // ---------- HALF-COURT FOCUS MASK ----------
+  var maskObj = null;
+  function applyHalfMask(mode){
+    if(maskObj){ canvas.remove(maskObj); maskObj = null; }
+    if(mode==='full') { canvas.renderAll(); return; }
+    var dims;
+    if(mode==='near'){ // hide the half on the near side of the net
+      dims = rectDims(0, 0, netX, H);
+    } else { // hide the half on the far side of the net
+      dims = rectDims(netX, 0, W-netX, H);
+    }
+    var rect = new fabric.Rect(Object.assign({fill:'rgba(16,21,26,0.85)'}, dims));
+    rect.set({selectable:false, evented:false, excludeFromExport:true, courtLine:true, isMask:true});
+    maskObj = rect;
+    canvas.add(rect);
+    canvas.renderAll();
+  }
+  var currentHalf = 'full';
+
+  // ---------- STATE ----------
+  var currentTool = 'select';
+  var drawColor = '#E0A93E';
+  var drawWidth = 4;
+  var drawDash = 'solid';
+  var teamCount = {A:0, B:0};
+
+  function setTool(tool){
+    currentTool = tool;
+    document.querySelectorAll('.tool-btn').forEach(function(b){
+      b.classList.toggle('active', b.dataset.tool === tool);
+    });
+    canvas.isDrawingMode = (tool === 'pen');
+    canvas.selection = (tool === 'select');
+    canvas.defaultCursor = (tool==='select') ? 'default' : 'crosshair';
+    canvas.forEachObject(function(o){
+      if(!o.courtLine){ o.selectable = (tool === 'select'); o.evented = (tool === 'select'); }
+    });
+    if(tool==='pen'){
+      canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+      canvas.freeDrawingBrush.color = drawColor;
+      canvas.freeDrawingBrush.width = drawWidth;
+    }
+  }
+
+  document.querySelectorAll('.tool-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){ setTool(btn.dataset.tool); });
+  });
+
+  document.querySelectorAll('.swatch').forEach(function(sw){
+    sw.addEventListener('click', function(){
+      document.querySelectorAll('.swatch').forEach(function(s){ s.classList.remove('active'); });
+      sw.classList.add('active');
+      drawColor = sw.dataset.color;
+      if(canvas.freeDrawingBrush) canvas.freeDrawingBrush.color = drawColor;
+    });
+  });
+  document.querySelectorAll('#widthBtns .mini-btn').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#widthBtns .mini-btn').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+      drawWidth = parseInt(b.dataset.w, 10);
+      if(canvas.freeDrawingBrush) canvas.freeDrawingBrush.width = drawWidth;
+    });
+  });
+  document.querySelectorAll('#dashBtns .mini-btn').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#dashBtns .mini-btn').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+      drawDash = b.dataset.dash;
+    });
+  });
+
+  // ---------- PLAYER / SHUTTLE / TEXT PLACEMENT ----------
+  function addPlayer(team, x, y, label){
+    teamCount[team]++;
+    var color = team === 'A' ? '#4FA8E0' : '#E0574A';
+    var num = label != null ? label : teamCount[team];
+    var circle = new fabric.Circle({radius:15, fill:color, stroke:'#F4F1E8', strokeWidth:2, originX:'center', originY:'center'});
+    var text = new fabric.Text(String(num), {
+      fontSize:14, fontFamily:'Inter, sans-serif', fontWeight:'700', fill:'#0e141a',
+      originX:'center', originY:'center'
+    });
+    var group = new fabric.Group([circle, text], {
+      left:x, top:y, originX:'center', originY:'center',
+      hasControls:false, lockScalingX:true, lockScalingY:true, lockRotation:true,
+      customType:'player', team:team
+    });
+    canvas.add(group);
+    canvas.setActiveObject(group);
+  }
+
+  function addShuttle(x, y){
+    var cork = new fabric.Circle({radius:5, fill:'#F4F1E8', stroke:'#8fa0ab', strokeWidth:1, originX:'center', originY:'center', top:8});
+    var skirt = new fabric.Triangle({width:16, height:20, fill:'#F4F1E8', stroke:'#8fa0ab', strokeWidth:1, originX:'center', originY:'center', angle:180, top:-6});
+    var group = new fabric.Group([skirt, cork], {
+      left:x, top:y, originX:'center', originY:'center',
+      hasControls:false, lockScalingX:true, lockScalingY:true, lockRotation:true,
+      customType:'shuttle'
+    });
+    canvas.add(group);
+    canvas.setActiveObject(group);
+  }
+
+  function addText(x, y){
+    var tb = new fabric.Textbox('Note', {
+      left:x, top:y, fontSize:16, fill:'#F4F1E8', fontFamily:'Inter, sans-serif',
+      width:130, backgroundColor:'rgba(16,21,26,0.55)', padding:4, customType:'text'
+    });
+    canvas.add(tb);
+    canvas.setActiveObject(tb);
+    tb.enterEditing();
+    tb.selectAll();
+    tb.on('editing:exited', function(){ if(!isRestoring) pushHistory(); });
+  }
+
+  canvas.on('mouse:down', function(opt){
+    var p = canvas.getPointer(opt.e);
+    if(currentTool === 'player-a'){ addPlayer('A', p.x, p.y); setTool('select'); pushHistory(); return; }
+    if(currentTool === 'player-b'){ addPlayer('B', p.x, p.y); setTool('select'); pushHistory(); return; }
+    if(currentTool === 'shuttle'){ addShuttle(p.x, p.y); setTool('select'); pushHistory(); return; }
+    if(currentTool === 'text'){ addText(p.x, p.y); setTool('select'); pushHistory(); return; }
+
+    if(currentTool === 'arrow'){
+      arrowDrawing = true;
+      arrowStart = p;
+      tempArrowLine = new fabric.Line([p.x,p.y,p.x,p.y], {
+        stroke:drawColor, strokeWidth:drawWidth, selectable:false, evented:false,
+        strokeDashArray: drawDash==='dashed' ? [drawWidth*2, drawWidth*1.5] : null
+      });
+      canvas.add(tempArrowLine);
+    }
+  });
+
+  var arrowDrawing = false, arrowStart = null, tempArrowLine = null;
+
+  canvas.on('mouse:move', function(opt){
+    if(arrowDrawing && tempArrowLine){
+      var p = canvas.getPointer(opt.e);
+      tempArrowLine.set({x2:p.x, y2:p.y});
+      canvas.renderAll();
+    }
+  });
+
+  canvas.on('mouse:up', function(opt){
+    if(arrowDrawing && tempArrowLine){
+      arrowDrawing = false;
+      var p = canvas.getPointer(opt.e);
+      canvas.remove(tempArrowLine);
+      var x1=arrowStart.x, y1=arrowStart.y, x2=p.x, y2=p.y;
+      var dist = Math.hypot(x2-x1, y2-y1);
+      if(dist < 6){ tempArrowLine=null; return; }
+      var angle = Math.atan2(y2-y1, x2-x1);
+      var shaft = new fabric.Line([x1,y1,x2,y2], {
+        stroke:drawColor, strokeWidth:drawWidth, selectable:false, evented:false,
+        strokeDashArray: drawDash==='dashed' ? [drawWidth*2, drawWidth*1.5] : null
+      });
+      var headLen = 9 + drawWidth;
+      var head = new fabric.Triangle({
+        left:x2, top:y2, width:headLen, height:headLen*1.3, fill:drawColor,
+        originX:'center', originY:'center', angle:(angle*180/Math.PI)+90
+      });
+      var arrowGroup = new fabric.Group([shaft, head], {
+        selectable:true, hasControls:false, customType:'arrow'
+      });
+      canvas.add(arrowGroup);
+      tempArrowLine = null;
+      pushHistory();
+    }
+  });
+
+  canvas.on('path:created', function(e){
+    if(drawDash === 'dashed'){
+      e.path.set({strokeDashArray:[drawWidth*2, drawWidth*1.5]});
+      canvas.renderAll();
+    }
+    e.path.customType = 'movement';
+    pushHistory();
+  });
+
+  canvas.on('object:modified', function(){ if(!isRestoring) pushHistory(); });
+
+  // ---------- DELETE ----------
+  function deleteSelected(){
+    var objs = canvas.getActiveObjects();
+    if(!objs.length) return;
+    objs.forEach(function(o){ canvas.remove(o); });
+    canvas.discardActiveObject();
+    canvas.renderAll();
+    pushHistory();
+  }
+  document.getElementById('deleteBtn').addEventListener('click', deleteSelected);
+
+  document.addEventListener('keydown', function(e){
+    var tag = document.activeElement.tagName;
+    if(tag === 'INPUT' || tag === 'TEXTAREA') return;
+    var active = canvas.getActiveObject();
+    if(active && active.isEditing) return;
+    if(e.key === 'Delete' || e.key === 'Backspace'){
+      deleteSelected();
+      e.preventDefault();
+    }
+  });
+
+  // ---------- CLEAR ----------
+  document.getElementById('clearBtn').addEventListener('click', function(){
+    var toRemove = canvas.getObjects().filter(function(o){ return !o.courtLine; });
+    toRemove.forEach(function(o){ canvas.remove(o); });
+    teamCount = {A:0, B:0};
+    canvas.renderAll();
+    pushHistory();
+  });
+
+  // ---------- HISTORY (UNDO/REDO) ----------
+  var history = [], future = [], isRestoring = false;
+
+  function snapshot(){
+    return JSON.stringify({ orientation: orientation, json: canvas.toJSON(['customType','team']) });
+  }
+
+  // Applies a saved orientation (if different from the current one) and resizes
+  // the canvas backstore to match, before objects are loaded onto it.
+  function applyStateOrientation(state){
+    if(state && state.orientation && state.orientation !== orientation){
+      orientation = state.orientation;
+      var dims = physicalDims();
+      canvas.setDimensions({ width: dims.w, height: dims.h });
+      document.querySelectorAll('#orientSeg button').forEach(function(b){
+        b.classList.toggle('active', b.dataset.val === orientation);
+      });
+    }
+  }
+
+  // Accepts either a snapshot string/object ({orientation, json}) from history,
+  // or a raw canvas JSON object (from a saved play, wrapped by the caller).
+  function restore(state, cb){
+    isRestoring = true;
+    var parsed = typeof state === 'string' ? JSON.parse(state) : state;
+    var json = (parsed && parsed.json) ? parsed.json : parsed;
+    applyStateOrientation(parsed);
+    canvas.loadFromJSON(json, function(){
+      buildCourt();
+      applyEmphasis(currentFormat);
+      applyHalfMask(currentHalf);
+      canvas.renderAll();
+      fitCanvas();
+      isRestoring = false;
+      if(cb) cb();
+    });
+  }
+
+  function pushHistory(){
+    if(isRestoring) return;
+    history.push(snapshot());
+    if(history.length > 60) history.shift();
+    future = [];
+  }
+  pushHistory(); // baseline empty state
+
+  document.getElementById('undoBtn').addEventListener('click', function(){
+    if(history.length <= 1) return;
+    future.push(history.pop());
+    restore(history[history.length-1]);
+  });
+  document.getElementById('redoBtn').addEventListener('click', function(){
+    if(!future.length) return;
+    var st = future.pop();
+    history.push(st);
+    restore(st);
+  });
+
+  // ---------- FORMAT / HALF TOGGLES ----------
+  document.querySelectorAll('#formatSeg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#formatSeg button').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+      currentFormat = b.dataset.val;
+      applyEmphasis(currentFormat);
+    });
+  });
+  document.querySelectorAll('#halfSeg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#halfSeg button').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+      currentHalf = b.dataset.val;
+      applyHalfMask(currentHalf);
+    });
+  });
+
+  // ---------- ORIENTATION (portrait / landscape court outline) ----------
+  // Rotating between orientations changes the canvas's actual pixel dimensions
+  // (long axis becomes vertical instead of horizontal), so the board is reset
+  // to a clean court rather than trying to reshuffle existing drawings.
+  function setOrientation(o){
+    if(orientation === o) return;
+    orientation = o;
+    canvas.clear();
+    teamCount = {A:0, B:0};
+    maskObj = null;
+    var dims = physicalDims();
+    canvas.setDimensions({ width: dims.w, height: dims.h });
+    buildCourt();
+    applyEmphasis(currentFormat);
+    applyHalfMask(currentHalf);
+    fitCanvas();
+    pushHistory();
+  }
+  document.querySelectorAll('#orientSeg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      if(b.dataset.val === orientation) return;
+      document.querySelectorAll('#orientSeg button').forEach(function(x){ x.classList.remove('active'); });
+      b.classList.add('active');
+      setOrientation(b.dataset.val);
+      flash('Switched to ' + (b.dataset.val === 'portrait' ? 'portrait' : 'landscape') + ' — board reset.');
+    });
+  });
+
+  // ---------- FORMATIONS ----------
+  // Formation coordinates are authored in logical (landscape) space, same as the
+  // court lines, and mapped through pt() so they land correctly in either orientation.
+  function addPlayerL(team, xL, yL, label){
+    var p = pt(xL, yL);
+    addPlayer(team, p.x, p.y, label);
+  }
+  var formations = {
+    attack: function(){
+      addPlayerL('A', 545, centerY, 1);
+      addPlayerL('A', 815, centerY, 2);
+      addPlayerL('B', 150, courtTop+40, 1);
+      addPlayerL('B', 150, courtBottom-40, 2);
+    },
+    defense: function(){
+      addPlayerL('A', 660, courtTop+40, 1);
+      addPlayerL('A', 660, courtBottom-40, 2);
+      addPlayerL('B', 400, centerY, 1);
+      addPlayerL('B', 130, centerY, 2);
+    },
+    singles: function(){
+      addPlayerL('A', 555, centerY, 1);
+      addPlayerL('B', 385, centerY, 1);
+    },
+    serve: function(){
+      addPlayerL('A', 560, courtBottom-55, 1);
+      addPlayerL('A', 800, centerY, 2);
+      addPlayerL('B', 150, courtTop+45, 1);
+      addPlayerL('B', 150, courtBottom-45, 2);
+    }
+  };
+
+  document.querySelectorAll('.formation-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var toRemove = canvas.getObjects().filter(function(o){ return o.customType==='player'; });
+      toRemove.forEach(function(o){ canvas.remove(o); });
+      teamCount = {A:0, B:0};
+      formations[btn.dataset.formation]();
+      canvas.renderAll();
+      pushHistory();
+    });
+  });
+
+  // ---------- EXPORT ----------
+  document.getElementById('exportBtn').addEventListener('click', function(){
+    canvas.discardActiveObject();
+    canvas.renderAll();
+    var dataURL = canvas.toDataURL({format:'png', multiplier:2});
+    var a = document.createElement('a');
+    a.href = dataURL;
+    a.download = 'shuttleboard-play.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  });
+
+  // ---------- SAVE / LOAD (persistent storage) ----------
+  var statusEl = document.getElementById('statusMsg');
+  function flash(msg){
+    statusEl.textContent = msg;
+    setTimeout(function(){ if(statusEl.textContent === msg) statusEl.textContent=''; }, 2500);
+  }
+
+  var storageOK = !!(window.storage && window.storage.get);
+
+  function getIndex(){
+    return window.storage.get('play-index', false).then(function(r){
+      return r && r.value ? JSON.parse(r.value) : [];
+    }).catch(function(){ return []; });
+  }
+  function setIndex(arr){
+    return window.storage.set('play-index', JSON.stringify(arr), false).catch(function(){});
+  }
+
+  function renderPlayList(){
+    if(!storageOK){
+      document.getElementById('playList').innerHTML = '<div class="empty-note">Saved plays aren\'t available in this preview window, but Export PNG still works great for sharing.</div>';
+      return;
+    }
+    getIndex().then(function(names){
+      var list = document.getElementById('playList');
+      if(!names.length){
+        list.innerHTML = '<div class="empty-note">No saved plays yet. Draw a setup, name it, and hit Save to build your playbook.</div>';
+        return;
+      }
+      list.innerHTML = '';
+      names.slice().reverse().forEach(function(name){
+        var item = document.createElement('div');
+        item.className = 'play-item';
+        item.innerHTML = '<span class="pname"></span><span class="pactions"><button data-act="load">Load</button><button data-act="del">✕</button></span>';
+        item.querySelector('.pname').textContent = name;
+        item.querySelector('[data-act="load"]').addEventListener('click', function(){ loadPlay(name); });
+        item.querySelector('[data-act="del"]').addEventListener('click', function(){ deletePlay(name); });
+        list.appendChild(item);
+      });
+    });
+  }
+
+  function savePlay(){
+    var name = document.getElementById('playName').value.trim();
+    if(!name){ flash('Give the play a name first.'); return; }
+    if(!storageOK){ flash('Saving needs the full app view — try Export PNG instead.'); return; }
+    canvas.discardActiveObject();
+    var data = { json: canvas.toJSON(['customType','team']), format:currentFormat, half:currentHalf, orientation:orientation };
+    window.storage.set('play:' + name, JSON.stringify(data), false).then(function(){
+      return getIndex();
+    }).then(function(names){
+      if(names.indexOf(name) === -1){ names.push(name); return setIndex(names); }
+    }).then(function(){
+      flash('Saved "' + name + '"');
+      document.getElementById('playName').value = '';
+      renderPlayList();
+    }).catch(function(){ flash('Could not save right now.'); });
+  }
+
+  function loadPlay(name){
+    window.storage.get('play:' + name, false).then(function(r){
+      if(!r || !r.value) return;
+      var data = JSON.parse(r.value);
+      restore({ orientation: data.orientation, json: data.json }, function(){
+        if(data.format){
+          currentFormat = data.format;
+          document.querySelectorAll('#formatSeg button').forEach(function(b){ b.classList.toggle('active', b.dataset.val===currentFormat); });
+          applyEmphasis(currentFormat);
+        }
+        if(data.half){
+          currentHalf = data.half;
+          document.querySelectorAll('#halfSeg button').forEach(function(b){ b.classList.toggle('active', b.dataset.val===currentHalf); });
+          applyHalfMask(currentHalf);
+        }
+        pushHistory();
+        flash('Loaded "' + name + '"');
+      });
+    }).catch(function(){ flash('Could not load that play.'); });
+  }
+
+  function deletePlay(name){
+    window.storage.delete('play:' + name, false).then(function(){
+      return getIndex();
+    }).then(function(names){
+      var idx = names.indexOf(name);
+      if(idx > -1) names.splice(idx,1);
+      return setIndex(names);
+    }).then(function(){
+      flash('Deleted "' + name + '"');
+      renderPlayList();
+    }).catch(function(){ flash('Could not delete that play.'); });
+  }
+
+  document.getElementById('saveBtn').addEventListener('click', savePlay);
+  document.getElementById('playName').addEventListener('keydown', function(e){ if(e.key==='Enter') savePlay(); });
+
+  renderPlayList();
+
+  // ---------- PANEL / FORMATIONS COLLAPSE ----------
+  var panelEl = document.querySelector('.panel');
+  var togglePanelBtn = document.getElementById('togglePanelBtn');
+  var panelHidden = false;
+  togglePanelBtn.addEventListener('click', function(){
+    panelHidden = !panelHidden;
+    panelEl.classList.toggle('hidden', panelHidden);
+    togglePanelBtn.textContent = panelHidden ? 'Show Panel' : 'Hide Panel';
+    setTimeout(fitCanvas, 60);
+  });
+
+  var formationsChevron = document.getElementById('formationsChevron');
+  var formationsBody = document.getElementById('formationsBody');
+  var formationsCollapsed = false;
+  formationsChevron.addEventListener('click', function(){
+    formationsCollapsed = !formationsCollapsed;
+    formationsBody.classList.toggle('collapsed', formationsCollapsed);
+    formationsChevron.classList.toggle('collapsed', formationsCollapsed);
+    formationsChevron.title = formationsCollapsed ? 'Expand Quick Formations' : 'Collapse Quick Formations';
+  });
+
+})();
+</script>
+</body>
+</html>
